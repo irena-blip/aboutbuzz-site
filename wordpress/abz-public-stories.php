@@ -214,3 +214,17 @@ function abz_public_contact( WP_REST_Request $req ) {
 	set_transient( $ip_key, $count + 1, 10 * MINUTE_IN_SECONDS );
 	return new WP_REST_Response( array( 'is_valid' => true ), 200 );
 }
+
+/* =====================================================================
+ * PAKETI: ob izbiri paketa najprej izprazni košarico.
+ * Vtičnik za naročnine ne dovoli dveh naročnin v isti košarici; če je stranka
+ * prej kliknila drug paket, bi jo WordPress vrnil na domačo stran z napako.
+ * 4438 = Free plan, 7349 = Display & Trust, 7339 = Growth plan
+ * ===================================================================== */
+add_filter( 'woocommerce_add_to_cart_validation', function ( $passed, $product_id ) {
+	$plans = array( 4438, 7349, 7339 );
+	if ( in_array( (int) $product_id, $plans, true ) && function_exists( 'WC' ) && WC()->cart && ! WC()->cart->is_empty() ) {
+		WC()->cart->empty_cart();
+	}
+	return $passed;
+}, 1, 2 );
