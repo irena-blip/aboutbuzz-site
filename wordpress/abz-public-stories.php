@@ -228,3 +228,18 @@ add_filter( 'woocommerce_add_to_cart_validation', function ( $passed, $product_i
 	}
 	return $passed;
 }, 1, 2 );
+
+/* =====================================================================
+ * ZAŠČITA: javni seznam medijev in uporabnikov samo za prijavljene.
+ * Brez tega lahko kdorkoli prek /wp-json/wp/v2/media dobi seznam vseh
+ * videov (tudi izvirnikov brez vodnega žiga) in jih množično prenese.
+ * Strani, pripomočka pri strankah (aboutbuzz/v1) in nove strani
+ * (aboutbuzz-public/v1) to ne prizadene; admin deluje normalno.
+ * ===================================================================== */
+add_filter( 'rest_pre_dispatch', function ( $result, $server, $request ) {
+	if ( is_user_logged_in() ) { return $result; }
+	if ( preg_match( '#^/wp/v2/(media|users)(/|$)#', $request->get_route() ) ) {
+		return new WP_Error( 'rest_forbidden', 'Not available.', array( 'status' => 401 ) );
+	}
+	return $result;
+}, 10, 3 );
