@@ -72,8 +72,9 @@
       '<div class="consent-inner">' +
         '<div class="consent-text">' +
           '<h2 id="consent-title">Cookies on aboutbuzz</h2>' +
-          '<p>We use necessary cookies to run this site. With your permission we also use statistics cookies (Google Analytics) to see how the site is used, and marketing cookies (Meta Pixel) to measure our ads. ' +
-          (cfg.privacyUrl ? '<a href="' + cfg.privacyUrl + '">More information</a>' : '') + '</p>' +
+          '<p><span class="consent-long">We use necessary cookies to run this site. With your permission we also use statistics cookies (Google Analytics) to see how the site is used, and marketing cookies (Meta Pixel) to measure our ads. </span>' +
+          '<span class="consent-short">We use cookies for statistics and ads only with your consent. </span>' +
+          (cfg.privacyUrl ? '<a href="' + cfg.privacyUrl + '">More info</a>' : '') + '</p>' +
           '<div class="consent-options" hidden>' +
             '<label><input type="checkbox" checked disabled> Necessary <span>always on</span></label>' +
             '<label><input type="checkbox" id="consent-stats"> Statistics <span>Google Analytics</span></label>' +

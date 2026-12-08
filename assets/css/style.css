@@ -257,3 +257,17 @@ select.input{appearance:auto}
 .filters--row .field{gap:6px;min-width:0}
 .filters--row select.input{appearance:auto;cursor:pointer}
 @media (max-width:720px){.filters--row{grid-template-columns:1fr 1fr}.filters--row .field:first-child{grid-column:1 / -1}}
+/* obvestilo o piškotkih: kompaktno na telefonu */
+.consent-short{display:none}
+@media (max-width:640px){
+  .consent-inner{padding:10px max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));gap:8px}
+  .consent-text{flex-basis:100%;gap:4px;font-size:13px;line-height:1.45}
+  .consent-text h2{display:none}
+  .consent-long{display:none}
+  .consent-short{display:inline}
+  .consent-actions{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .consent-actions .btn{min-height:44px;padding-inline:6px;font-size:13.5px;border-radius:8px}
+  .consent-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .consent-options{gap:0 14px}
+  .consent-options label{min-height:40px;font-size:14px}
+}
