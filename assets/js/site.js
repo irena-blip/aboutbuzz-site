@@ -127,22 +127,24 @@
         '</div></article>';
     };
 
-    var chipRow = function (id, key, values) {
-      var row = document.getElementById(id);
-      row.innerHTML = ['All'].concat(values).map(function (v) {
-        return '<button type="button" class="chip" aria-pressed="' + (state[key] === v) + '" data-v="' + esc(v) + '">' + esc(v) + '</button>';
-      }).join('');
-      row.onclick = function (e) {
-        var b = e.target.closest('button'); if (!b) return;
-        state[key] = b.getAttribute('data-v'); state.limit = PAGE; render();
-      };
+    // Spustna menija za kategorijo in jezik (s številom ocen), izbira se ohrani
+    var fillSelect = function (id, key, allLabel) {
+      var sel = document.getElementById(id);
+      if (!sel) return;
+      var counts = {};
+      all.forEach(function (r) { var v = r[key === 'cat' ? 'category' : 'lang']; if (v) counts[v] = (counts[v] || 0) + 1; });
+      var values = Object.keys(counts).sort(function (x, y) { return counts[y] - counts[x] || x.localeCompare(y); });
+      sel.innerHTML = '<option value="All">' + esc(allLabel) + ' (' + all.length + ')</option>' +
+        values.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + ' (' + counts[v] + ')</option>'; }).join('');
+      sel.value = state[key];
+      sel.onchange = function () { state[key] = sel.value; state.limit = PAGE; render(); };
     };
 
     var uniq = function (k) { return all.map(function (r) { return r[k]; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }); };
 
     var render = function () {
-      chipRow('cat-chips', 'cat', uniq('category'));
-      chipRow('lang-chips', 'lang', uniq('lang'));
+      fillSelect('cat-select', 'cat', 'All categories');
+      fillSelect('lang-select', 'lang', 'All languages');
       var q = state.q.trim().toLowerCase();
       var shown = all.filter(function (r) {
         return (state.cat === 'All' || r.category === state.cat) &&

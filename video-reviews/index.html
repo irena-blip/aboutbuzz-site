@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/css/style.css?v=202612030840">
+<link rel="stylesheet" href="/assets/css/style.css?v=202612081425">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -49,10 +49,10 @@
 
 <section class="band" style="padding-top:0">
 <div class="wrap">
-<div class="filters">
-<div class="field" style="max-width:460px"><label for="q-search" class="filter-label">Search content</label><input class="input" id="q-search" type="search" placeholder="Search by brand or text"></div>
-<div class="stack" style="gap:10px"><div class="filter-label" id="cat-label">Category</div><div class="chips" id="cat-chips" role="group" aria-labelledby="cat-label"></div></div>
-<div class="stack" style="gap:10px"><div class="filter-label" id="lang-label">Language</div><div class="chips" id="lang-chips" role="group" aria-labelledby="lang-label"></div></div>
+<div class="filters filters--row">
+<div class="field"><label for="q-search" class="filter-label">Search</label><input class="input" id="q-search" type="search" placeholder="Brand or text"></div>
+<div class="field"><label for="cat-select" class="filter-label">Category</label><select class="input" id="cat-select"><option value="All">All categories</option></select></div>
+<div class="field"><label for="lang-select" class="filter-label">Language</label><select class="input" id="lang-select"><option value="All">All languages</option></select></div>
 </div>
 <p class="note" id="reviews-count" aria-live="polite" style="margin-bottom:20px">Loading reviews…</p>
 <div class="empty" id="reviews-empty" hidden><h3>No reviews match these filters</h3><p style="margin-top:8px">Try another category or language, or clear the search.</p></div>
@@ -103,8 +103,8 @@
 </div>
 </div>
 </footer>
-<script src="/assets/js/config.js?v=202612030840"></script>
-<script src="/assets/js/site.js?v=202612030840"></script>
-<script src="/assets/js/consent.js?v=202612030840"></script>
+<script src="/assets/js/config.js?v=202612081425"></script>
+<script src="/assets/js/site.js?v=202612081425"></script>
+<script src="/assets/js/consent.js?v=202612081425"></script>
 </body>
 </html>
