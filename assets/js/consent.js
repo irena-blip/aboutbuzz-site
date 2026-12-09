@@ -11,6 +11,24 @@
   var KEY = 'abz_consent', VERSION = 1, MAX_AGE = 365 * 24 * 3600 * 1000;
   var loaded = { ga: false, meta: false };
 
+  // Interni obiski (ekipa aboutbuzz): odpri aboutbuzz.com/#notrack -> ta brskalnik se ne meri več.
+  // aboutbuzz.com/#track vrne merjenje.
+  var NOTRACK = 'abz_notrack';
+  try {
+    if (location.hash === '#notrack') { localStorage.setItem(NOTRACK, '1'); history.replaceState(null, '', location.pathname + location.search); notice('Analytics is now OFF for this browser (internal visit).'); }
+    if (location.hash === '#track') { localStorage.removeItem(NOTRACK); history.replaceState(null, '', location.pathname + location.search); notice('Analytics is ON again for this browser.'); }
+  } catch (e) {}
+  var internal = false;
+  try { internal = localStorage.getItem(NOTRACK) === '1'; } catch (e) {}
+  function notice(text) {
+    var n = document.createElement('div');
+    n.textContent = text;
+    n.setAttribute('role', 'status');
+    n.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:60;background:#0E2A30;color:#fff;padding:10px 16px;border-radius:8px;font:600 14px/1.4 Inter,system-ui,sans-serif';
+    document.body.appendChild(n);
+    setTimeout(function () { n.remove(); }, 4000);
+  }
+
   function read() {
     try {
       var c = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -28,6 +46,7 @@
   function loadScript(src) { var s = document.createElement('script'); s.async = true; s.src = src; document.head.appendChild(s); }
 
   function apply(c) {
+    if (internal) return; // interni obisk: nič se ne naloži
     // Google Analytics 4 (z Google Consent Mode v2)
     if (an.ga4) {
       window.dataLayer = window.dataLayer || [];
@@ -118,6 +137,7 @@
   });
 
   var existing = read();
-  if (existing) apply(existing);
+  if (internal) { /* interni obisk: brez merjenja in brez obvestila */ }
+  else if (existing) apply(existing);
   else if (an.ga4 || an.metaPixel) open(false);
 })();
