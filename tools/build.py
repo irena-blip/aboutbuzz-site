@@ -325,7 +325,7 @@ home = f'''<section class="hero">
 <div class="grid grid--3">
 {HOME_REVIEWS}
 </div>
-<p style="margin-top:32px"><a class="btn btn--ghost" href="/video-reviews/">Explore 300+ authentic reviews we've collected</a></p>
+<p style="margin-top:32px"><a class="btn btn--primary" href="/video-reviews/">Explore 300+ authentic reviews we've collected</a></p>
 </div>
 </section>
 
