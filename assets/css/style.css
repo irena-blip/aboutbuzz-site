@@ -277,3 +277,18 @@ select.input{appearance:auto}
 .review details.transcript summary{cursor:pointer;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--teal-dark);min-height:32px;display:flex;align-items:center}
 .review details.transcript p{margin-top:6px;font-size:15px;color:var(--muted);line-height:1.6}
 .review[hidden]{display:none!important}
+/* hero: trije videi (EN · SL · DE), rahlo zamaknjeni */
+.hero-visual{gap:14px;align-items:flex-start}
+.hero-visual .player--a,.hero-visual .player--b,.hero-visual .player--c{width:min(32%,200px);flex:0 1 auto}
+.hero-visual .player--a{margin-top:0}
+.hero-visual .player--b{margin-top:44px;background:linear-gradient(160deg,#01798C,#015566)}
+.hero-visual .player--c{margin-top:16px;background:linear-gradient(160deg,#015566,#0E2A30)}
+@media (max-width:560px){
+  .hero-visual{gap:8px}
+  .hero-visual .player .lang-chip{font-size:10.5px;padding:4px 8px;left:6px;top:6px}
+  .hero-visual .player .lang-chip::before{display:none}
+  .hero-visual .player:has(.lang-chip) .stars{top:32px;left:8px}
+  .hero-visual .player .stars svg{width:11px;height:11px}
+  .hero-visual .player .play{width:44px;height:44px}
+  .hero-visual .player img.badge-img{min-width:0;width:88%;bottom:8px}
+}
