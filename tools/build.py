@@ -292,8 +292,7 @@ home = f'''<section class="hero">
 </div>
 <div class="hero-visual">
 {video_player('player--a','2026/09/screenshot-6533-576x1024.jpg','2026/09/watermarked-6533.mp4',BADGE_P,'Podim conference, in English',rating=5,lang='English')}
-{video_player('player--b','2026/06/screenshot-6475-576x1024.jpg','2026/05/watermarked-6475.mp4',BADGE_T,'4endurance energy bars, in Slovenian',rating=5,lang='Slovenian')}
-{video_player('player--c','2026/09/screenshot-4015-576x1024.jpg','2026/09/watermarked-4015.mp4',BADGE_P,'PetsyLab supplement, in German',rating=4,lang='German')}
+{video_player('player--b','2026/09/screenshot-4015-576x1024.jpg','2026/09/watermarked-4015.mp4',BADGE_P,'PetsyLab supplement, in German',rating=4,lang='German')}
 </div>
 </div>
 </section>
