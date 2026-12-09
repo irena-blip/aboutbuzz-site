@@ -71,6 +71,42 @@ function abz_pub_acf_label( $id, $name ) {
 	return implode( ', ', array_filter( array_map( 'strval', $labels ) ) );
 }
 
+/**
+ * Transkript (AI): vrne ga SAMO, če je v WordPressu obkljukano "Potrjeno za objavo".
+ * Poišče meta polja z "transcri" v imenu: polje za potrditev (approved/potrj/confirm/publish)
+ * in polje z besedilom (najdaljše besedilo; preskoči model, status, datum).
+ */
+function abz_pub_transcript( $id ) {
+	$all = get_post_meta( $id );
+	if ( ! is_array( $all ) ) { return ''; }
+	$approved = null; $best = '';
+	foreach ( $all as $k => $vals ) {
+		if ( ! preg_match( '/transcri/i', $k ) || empty( $vals ) ) { continue; }
+		$v = maybe_unserialize( $vals[0] );
+		if ( preg_match( '/approv|potrj|confirm|publish|objav/i', $k ) ) {
+			$approved = ( $v === true || $v === 1 || $v === '1' || $v === 'yes' || $v === 'true' || $v === 'on' );
+			continue;
+		}
+		if ( preg_match( '/model|status|date|created|time|lang|_at$/i', $k ) ) { continue; }
+		if ( is_string( $v ) ) {
+			$j = json_decode( $v, true );
+			if ( is_array( $j ) ) { $v = $j; }
+		}
+		if ( is_array( $v ) ) {
+			if ( isset( $v['approved'] ) && $approved === null ) { $approved = ! empty( $v['approved'] ); }
+			if ( isset( $v['text'] ) && is_string( $v['text'] ) ) { $v = $v['text']; }
+			elseif ( isset( $v['transcript'] ) && is_string( $v['transcript'] ) ) { $v = $v['transcript']; }
+			elseif ( isset( $v['segments'] ) && is_array( $v['segments'] ) ) {
+				$v = implode( ' ', array_filter( array_map( function ( $seg ) { return is_array( $seg ) && isset( $seg['text'] ) ? trim( $seg['text'] ) : ''; }, $v['segments'] ) ) );
+			} else { $v = ''; }
+		}
+		if ( is_string( $v ) && mb_strlen( trim( $v ) ) > mb_strlen( $best ) ) { $best = trim( $v ); }
+	}
+	// Brez potrditve ni objave. Kratki nizi (npr. "1", ime modela) niso transkript.
+	if ( $approved !== true || mb_strlen( $best ) < 20 ) { return ''; }
+	return $best;
+}
+
 function abz_pub_text( $s, $max = 600 ) {
 	$s = trim( html_entity_decode( wp_strip_all_tags( (string) $s ), ENT_QUOTES, 'UTF-8' ) );
 	return mb_strlen( $s ) > $max ? mb_substr( $s, 0, $max - 1 ) . '…' : $s;
@@ -79,7 +115,7 @@ function abz_pub_text( $s, $max = 600 ) {
 function abz_public_stories( WP_REST_Request $req ) {
 	$per  = min( 100, max( 1, (int) $req['per_page'] ) );
 	$page = max( 1, (int) $req['page'] );
-	$key  = 'abz_pub_stories_v2_' . $per . '_' . $page;
+	$key  = 'abz_pub_stories_v3_' . $per . '_' . $page;
 
 	$cached = get_transient( $key );
 	if ( false !== $cached ) { return rest_ensure_response( $cached ); }
@@ -127,8 +163,7 @@ function abz_public_stories( WP_REST_Request $req ) {
 		if ( ! $category ) { $category = abz_pub_term( $id, array( 'categor', 'kategorij' ) ); }
 
 		$text = abz_pub_meta( $id, array( 'short_description', 'story' ) );
-		$transcript = abz_pub_meta( $id, array( 'transcript' ) );
-		if ( ! $transcript && $p->post_content && abz_pub_text( $p->post_content ) !== abz_pub_text( $text ) ) { $transcript = $p->post_content; }
+		$transcript = abz_pub_transcript( $id );
 		if ( ! $text ) { $text = $p->post_excerpt; }
 
 		$rating = (float) abz_pub_meta( $id, array( 'rating' ) );
@@ -140,7 +175,7 @@ function abz_public_stories( WP_REST_Request $req ) {
 			'lang'       => abz_pub_text( $lang, 40 ),
 			'rating'     => ( $rating >= 1 && $rating <= 5 ) ? round( $rating * 2 ) / 2 : 5,
 			'useful'     => (int) abz_pub_meta( $id, array( 'vote_count' ) ),
-			'transcript' => abz_pub_text( $transcript, 1200 ),
+			'transcript' => abz_pub_text( $transcript, 6000 ),
 			'source'     => abz_pub_text( $source, 60 ),
 			'watermarked'=> $watermarked,
 			'brand'      => abz_pub_text( $brand, 120 ),
