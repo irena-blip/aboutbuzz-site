@@ -277,3 +277,10 @@ select.input{appearance:auto}
 .review details.transcript summary{cursor:pointer;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--teal-dark);min-height:32px;display:flex;align-items:center}
 .review details.transcript p{margin-top:6px;font-size:15px;color:var(--muted);line-height:1.6}
 .review[hidden]{display:none!important}
+/* strani znamk */
+.brand-facts{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.brand-facts li{background:var(--white);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600;color:var(--ink)}
+.brand-quotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.brand-quote{margin:0;background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.brand-quote p{font-family:var(--display);font-size:19px;line-height:1.35;color:var(--ink)}
+.brand-quote cite{font-style:normal;font-size:13px;color:var(--muted)}

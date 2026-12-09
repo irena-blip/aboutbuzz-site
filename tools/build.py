@@ -662,6 +662,81 @@ vr = f"""<section class="hero" style="padding-bottom:32px">
 {cta('AI can scale your marketing. Real people make it believable.','Pair your campaigns with verified video reviews that shoppers can trust.','Get 4 free video reviews','https://upload.aboutbuzz.com','freeSignup')}"""
 page('/video-reviews/','Video reviews — aboutbuzz','Browse verified video reviews with full transcripts, collected by aboutbuzz from real testers and buyers.','/video-reviews/',vr)
 
+# ---------- STRANI ZNAMK (/brands/<znamka>/) – predogled, na aboutbuzz.com še niso usmerjene
+# Javni profil znamke: vsi videi, transkripti, schema.org in povezava na stran znamke.
+BRAND_SITES = {   # preverjene spletne strani znamk (dodaj po potrebi)
+    'SmartNinja': 'https://smartninja.si/',
+    'Igrače za otroke': 'https://igracezaotroke.si/',
+    'bosonoga-obutev.si': 'https://bosonoga-obutev.si/',
+}
+def slugify(t):
+    t = t.lower()
+    for a, b in (('č','c'),('š','s'),('ž','z'),('ć','c'),('đ','d'),('&','and')): t = t.replace(a, b)
+    return re.sub(r'[^a-z0-9]+', '-', t).strip('-')
+
+def brand_page(brand, rs):
+    rs = sorted(rs, key=lambda r: r.get('date',''), reverse=True)
+    n = len(rs)
+    avg = round(sum(float(r.get('rating') or 5) for r in rs) / n, 1)
+    langs = sorted({r['lang'] for r in rs if r.get('lang')})
+    tester = sum(1 for r in rs if 'Tester' in r.get('badge',''))
+    purchase = n - tester
+    with_tx = sum(1 for r in rs if r.get('transcript'))
+    cats = sorted({r['category'] for r in rs if r.get('category')})
+    site = BRAND_SITES.get(brand)
+    slug = slugify(brand)
+    url = f'https://aboutbuzz.com/brands/{slug}/'
+    site_btn = (f'<a class="btn btn--primary" href="{E(site)}" rel="noopener">Visit {E(brand)}</a>' if site else '')
+    facts = [f'{n} verified video review{"s" if n != 1 else ""}', f'average rating {avg} / 5']
+    if langs: facts.append('in ' + ', '.join(langs))
+    summary = (f'{E(brand)} has {n} verified video review{"s" if n != 1 else ""} on aboutbuzz, '
+               f'recorded by real people: {purchase} by buyers who purchased the product (Verified Purchase) '
+               f'and {tester} by vetted testers who received it for testing (Verified Tester). '
+               f'Average rating: {avg} out of 5.' + (f' Languages: {", ".join(langs)}.' if langs else '')
+               + (f' Category: {", ".join(cats)}.' if cats else '') + f' {with_tx} reviews include a full transcript.')
+    quotes = ''.join(f'<blockquote class="brand-quote"><p>“{E(r["text"])}”</p><cite>{E(r.get("badge",""))} · {E(r.get("lang",""))}</cite></blockquote>'
+                     for r in rs[:3] if r.get('text'))
+    cards = '\n'.join(review_article(r, k) for k, r in enumerate(rs))
+    ld = json.loads(video_jsonld(rs)[len('<script type="application/ld+json">'):-len('</script>')].replace('<\\/', '</'))
+    ld['name'] = f'Verified video reviews of {brand}'
+    ld['about'] = {'@type': 'Brand', 'name': brand, **({'url': site} if site else {})}
+    crumbs = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+        {'@type': 'ListItem', 'position': 1, 'name': 'Video reviews', 'item': 'https://aboutbuzz.com/video-reviews/'},
+        {'@type': 'ListItem', 'position': 2, 'name': brand, 'item': url}]}
+    ld_html = ''.join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace('</', '<\\/') + '</script>' for x in (ld, crumbs))
+    body = f"""<section class="hero" style="padding-bottom:24px">
+<div class="wrap"><div class="hero-copy">
+<nav class="note" aria-label="Breadcrumb"><a href="/video-reviews/">Video reviews</a> › {E(brand)}</nav>
+<div class="eyebrow">Verified video reviews</div>
+<h1>{E(brand)}: what real customers say</h1>
+<p class="lead">{summary}</p>
+<ul class="brand-facts">{''.join(f'<li>{E(f)}</li>' for f in facts)}</ul>
+{site_btn}
+</div></div>
+</section>
+<section class="band" style="padding-top:8px">
+<div class="wrap stack" style="gap:28px">
+<div class="brand-quotes">{quotes}</div>
+<h2 style="font-size:clamp(24px,3vw,32px)">All {n} video reviews of {E(brand)}</h2>
+<div class="grid grid--3" id="brand-grid">
+{cards}
+</div>
+<p class="note">Reviews are collected and verified by aboutbuzz. Each video shows how it was sourced: <strong>Verified Purchase</strong> (bought by the reviewer) or <strong>Verified Tester</strong> (product provided for testing).</p>
+</div>
+</section>
+{ld_html}
+{cta(f'Want verified video reviews like {E(brand)}?','Start with 4 free video reviews and let real customers speak for your brand.','Get 4 free video reviews','https://upload.aboutbuzz.com','freeSignup')}"""
+    page(f'/brands/{slug}/', f'{brand} video reviews — aboutbuzz', f'{n} verified video reviews of {brand} from real buyers and testers, with transcripts. Average rating {avg}/5.', f'/brands/{slug}/', body)
+    return slug
+
+_brands = collections.defaultdict(list) if False else {}
+for r in REVIEWS:
+    b = r.get('brand') or ''
+    if not b or b.isdigit(): continue
+    _brands.setdefault(b, []).append(r)
+BRAND_SLUGS = {b: brand_page(b, rs) for b, rs in _brands.items()}
+print('brand pages:', len(BRAND_SLUGS))
+
 
 
 print('ok')
