@@ -1,0 +1,27 @@
+# Vsak dan osveži /video-reviews/ z ocenami in potrjenimi transkripti iz WordPressa.
+# Ročni zagon: GitHub → Actions → "Rebuild video reviews" → Run workflow.
+name: Rebuild video reviews
+on:
+  schedule:
+    - cron: '17 3 * * *'   # vsak dan ob 03:17 UTC (04:17 po slovenskem zimskem času)
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build pages
+        run: python3 tools/build.py
+      - name: Commit if changed (Cloudflare Pages then publishes automatically)
+        run: |
+          if git diff --quiet; then echo "No changes"; exit 0; fi
+          git config user.name "aboutbuzz site"
+          git config user.email "noreply@aboutbuzz.com"
+          git add -A
+          git commit -m "Daily rebuild: video reviews and transcripts"
+          git push
