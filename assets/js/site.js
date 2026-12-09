@@ -109,8 +109,8 @@
       cards.forEach(function (c) { var v = c.getAttribute(attr); if (v) counts[v] = (counts[v] || 0) + 1; });
       var values = Object.keys(counts).sort(function (x, y) { return counts[y] - counts[x] || x.localeCompare(y); });
       var esc = function (t) { return String(t).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); };
-      sel.innerHTML = '<option value="All">' + allLabel + ' (' + cards.length + ')</option>' +
-        values.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + ' (' + counts[v] + ')</option>'; }).join('');
+      sel.innerHTML = '<option value="All">' + allLabel + '</option>' +
+        values.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + '</option>'; }).join('');
       sel.onchange = function () { state[key] = sel.value; state.limit = PAGE; render(); };
     };
 
