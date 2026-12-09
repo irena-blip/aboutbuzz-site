@@ -170,7 +170,113 @@ def review_card(badge, tone, useful, text, brand, poster='', video='', lang='Slo
     return f'''<article class="review">{media}
 <div class="review-body"><div class="review-meta">{STARS}{u}</div><p>{text}</p><div class="review-brand">{brand}</div></div></article>'''
 
+# ---------- VIDEO REVIEWS
+# Ocene se ob gradnji preberejo iz WordPressa in vpišejo v HTML (besedilo, transkript, schema.org),
+# da jih preberejo Google in AI boti brez JavaScripta. Glej CLAUDE.md.
+STORIES = 'https://aboutbuzz.com/wp-json/aboutbuzz-public/v1/stories?per_page=100&page={}'
+SNAPSHOT = os.path.join(OUT, 'assets/data/reviews.json')
+LANG_NAMES = {'Slovenščina': 'Slovenian', 'Angleščina': 'English', 'Nemščina': 'German', 'Ruščina': 'Russian'}
+LANG_CODES = {'Slovenian': 'sl', 'English': 'en', 'German': 'de', 'Russian': 'ru', 'Latvian': 'lv', 'Turkish': 'tr', 'Croatian': 'hr', 'Italian': 'it'}
+
+def fetch_reviews():
+    out = []
+    try:
+        for n in range(1, 21):
+            req = urllib.request.Request(STORIES.format(n), headers={'User-Agent': 'aboutbuzz-site-build'})
+            d = json.load(urllib.request.urlopen(req, timeout=60))
+            rs = d.get('reviews', [])
+            out += rs
+            if len(rs) < 100: break
+        if out:
+            json.dump(out, open(SNAPSHOT, 'w'), ensure_ascii=False)
+            return out
+    except Exception as e:
+        print('WARN: WordPress ni dosegljiv, uporabljam zadnjo shranjeno kopijo:', e)
+    try: return json.load(open(SNAPSHOT))
+    except Exception: return []
+
+def brand_language():
+    try:
+        cfg = open(os.path.join(OUT, 'assets/js/config.js')).read()
+        block = re.search(r'brandLanguage:\s*\{([^}]*)\}', cfg).group(1)
+        return dict(re.findall(r"'([^']+)'\s*:\s*'([^']+)'", block))
+    except Exception: return {}
+
+# Videi, pri katerih je v WordPressu (polje Watermark video) vpisan izvirnik brez vodnega žiga,
+# na strežniku pa obstaja različica z žigom. Javno se vedno pokaže različica z žigom (glej CLAUDE.md).
+UP_BASE = 'https://aboutbuzz.com/wp-content/uploads/'
+WATERMARK_FIX = {7192: '2026/09', 7144: '2026/09', 4015: '2026/09', 6531: '2026/05', 6529: '2026/05',
+                 6011: '2026/04', 6005: '2026/04', 5988: '2026/04', 3899: '2026/09', 3895: '2026/09',
+                 3887: '2026/09', 3885: '2026/09', 2613: '2026/09', 1764: '2026/05', 1729: '2026/05', 6426: '2026/06'}
+_wm_ok = {}
+def watermarked(rid, current):
+    name = (current or '').split('/')[-1].lower()
+    if rid not in WATERMARK_FIX or 'watermark' in name: return current
+    url = f'{UP_BASE}{WATERMARK_FIX[rid]}/watermarked-{rid}.mp4'
+    if url not in _wm_ok:
+        try:
+            req = urllib.request.Request(url, method='HEAD', headers={'User-Agent': 'aboutbuzz-site-build'})
+            _wm_ok[url] = urllib.request.urlopen(req, timeout=30).status == 200
+        except Exception: _wm_ok[url] = False
+    return url if _wm_ok[url] else current
+
+def norm(r, bl):
+    bad = lambda v: not v or v in ('0', 'Array')
+    r = dict(r)
+    if bad(r.get('category')): r['category'] = ''
+    if bad(r.get('brand')): r['brand'] = ''
+    r['video'] = watermarked(r.get('id'), r.get('video', ''))
+    r['lang'] = bl.get(r['brand']) or LANG_NAMES.get(r.get('lang'), r.get('lang') or '')
+    return r
+
+E = lambda t: _html.escape(str(t or ''), quote=True)
+
+def review_article(r, i):
+    tone = ['#0E2A30', '#01798C', '#015566'][i % 3]
+    brand, text, tx, lang = r.get('brand', ''), r.get('text', ''), r.get('transcript', ''), r.get('lang', '')
+    label = f'Video review{" of " + brand if brand else ""}'
+    poster = f'<img class="poster" src="{E(r["poster"])}" alt="{E(label)}" width="576" height="1024" loading="lazy">' if r.get('poster') else ''
+    play = f'<button type="button" class="play" aria-label="Play {E(label)}">{PLAYBTN}</button>' if r.get('video') else ''
+    dv = f' data-video="{E(r["video"])}"' if r.get('video') else ''
+    chip = f'<span class="lang-chip">{E(lang)}</span>' if lang else ''
+    useful = f'<span>{int(r.get("useful") or 0)} useful</span>' if r.get('useful') else ''
+    rating = float(r.get('rating') or 5)
+    trans = f'<details class="transcript"><summary>Transcript</summary><p>{E(tx)}</p></details>' if tx else ''
+    q = ' '.join([text, brand, tx]).lower()
+    return (f'<article class="review" data-cat="{E(r.get("category",""))}" data-lang="{E(lang)}" data-q="{E(q)}">'
+            f'<div class="player"{dv} style="background:{tone}">{poster}{play}{chip}{badge_for(r.get("badge",""))}</div>'
+            f'<div class="review-body"><div class="review-meta">{stars_html(rating if rating % 1 else int(rating))}{useful}</div>'
+            f'<p>{E(text)}</p>{trans}<div class="review-brand">{E(brand)}</div></div></article>')
+
+def video_jsonld(rs):
+    items = []
+    for i, r in enumerate(rs, 1):
+        if not r.get('video') or not r.get('poster'): continue
+        brand = r.get('brand') or 'a product'
+        v = {'@type': 'VideoObject',
+             'name': f'{r.get("badge","Verified")} video review: {brand}',
+             'description': r.get('text') or f'Video review of {brand}',
+             'thumbnailUrl': r['poster'], 'contentUrl': r['video'],
+             'uploadDate': r.get('date') or '2026-01-01T00:00:00+01:00',
+             'publisher': {'@type': 'Organization', 'name': 'aboutbuzz', 'url': 'https://aboutbuzz.com/',
+                           'logo': {'@type': 'ImageObject', 'url': 'https://aboutbuzz.com/assets/img/logo.png'}}}
+        if r.get('lang') in LANG_CODES: v['inLanguage'] = LANG_CODES[r['lang']]
+        if r.get('transcript'): v['transcript'] = r['transcript']
+        if r.get('brand'): v['about'] = {'@type': 'Brand', 'name': r['brand']}
+        items.append({'@type': 'ListItem', 'position': len(items) + 1, 'item': v})
+    data = {'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Verified video reviews collected by aboutbuzz', 'itemListElement': items}
+    return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False).replace('</', '<\\/') + '</script>'
+
+_bl = brand_language()
+REVIEWS = [norm(r, _bl) for r in fetch_reviews()]
+print('video reviews:', len(REVIEWS), '| with transcript:', sum(1 for r in REVIEWS if r.get('transcript')))
+
 # ---------- HOME
+# Razdelek "Reviews in your customers' language": trije jeziki (ID-ji ocen iz WordPressa)
+HOME_PICKS = [6572, 4015, 7395]   # Podim (English), PetsyLab (German), LaliCup (Slovenian)
+_by_id = {r.get('id'): r for r in REVIEWS}
+HOME_REVIEWS = '\n'.join(review_article(_by_id[i], n) for n, i in enumerate(HOME_PICKS) if i in _by_id)
+
 home = f'''<section class="hero">
 <div class="wrap">
 <div class="hero-copy">
@@ -217,9 +323,7 @@ home = f'''<section class="hero">
 <div class="wrap">
 <div class="section-head"><h2>Reviews in your customers' language</h2><p>We recruit verified testers in your specific target country and local language, so reviews look and sound completely natural to your local buyers.</p></div>
 <div class="grid grid--3">
-{review_card('Authentic Verified Purchase','#0E2A30',0,'Izdelek je testiral fant, ki ima težave z izpadanjem las in veliko prhljaja. Po 2 tednih uporabe je opazil izboljšanje, lasje mu manj izpadajo, tudi prhljaja je manj kot na začetku.','Marivelle · Marivelle His Hairboost','2026/11/screenshot-7296-576x1024.jpg','2026/11/watermarked-7296.mp4')}
-{review_card('Authentic Verified Purchase','#01798C',2,'Odlicna izkusnja,ampak na prave rezultate je treba se malo pocakat☺️','Marivelle · Marivelle His Hairboost','2026/11/screenshot-7271-576x1024.jpg','2026/11/watermarked-7271.mp4')}
-{review_card('Authentic Verified Purchase','#015566',3,'Priporočamo vsem, ki se borijo z izpadanjem las. 💪🏻','Marivelle · Marivelle His Hairboost','2026/11/screenshot-7270-576x1024.jpg','2026/11/watermarked-7270.mp4')}
+{HOME_REVIEWS}
 </div>
 <p style="margin-top:32px"><a class="btn btn--ghost" href="/video-reviews/">Explore 300+ authentic reviews we've collected</a></p>
 </div>
@@ -527,87 +631,7 @@ about = f'''<section class="hero">
 </section>'''
 page('/about/','About us — aboutbuzz','aboutbuzz is built by Cluekit d.o.o. in Novo mesto, Slovenia, to make online reviews honest again.','/about/',about)
 
-# ---------- VIDEO REVIEWS
-# Ocene se ob gradnji preberejo iz WordPressa in vpišejo v HTML (besedilo, transkript, schema.org),
-# da jih preberejo Google in AI boti brez JavaScripta. Glej CLAUDE.md.
-STORIES = 'https://aboutbuzz.com/wp-json/aboutbuzz-public/v1/stories?per_page=100&page={}'
-SNAPSHOT = os.path.join(OUT, 'assets/data/reviews.json')
-LANG_NAMES = {'Slovenščina': 'Slovenian', 'Angleščina': 'English', 'Nemščina': 'German', 'Ruščina': 'Russian'}
-LANG_CODES = {'Slovenian': 'sl', 'English': 'en', 'German': 'de', 'Russian': 'ru', 'Latvian': 'lv', 'Turkish': 'tr', 'Croatian': 'hr', 'Italian': 'it'}
-
-def fetch_reviews():
-    out = []
-    try:
-        for n in range(1, 21):
-            req = urllib.request.Request(STORIES.format(n), headers={'User-Agent': 'aboutbuzz-site-build'})
-            d = json.load(urllib.request.urlopen(req, timeout=60))
-            rs = d.get('reviews', [])
-            out += rs
-            if len(rs) < 100: break
-        if out:
-            json.dump(out, open(SNAPSHOT, 'w'), ensure_ascii=False)
-            return out
-    except Exception as e:
-        print('WARN: WordPress ni dosegljiv, uporabljam zadnjo shranjeno kopijo:', e)
-    try: return json.load(open(SNAPSHOT))
-    except Exception: return []
-
-def brand_language():
-    try:
-        cfg = open(os.path.join(OUT, 'assets/js/config.js')).read()
-        block = re.search(r'brandLanguage:\s*\{([^}]*)\}', cfg).group(1)
-        return dict(re.findall(r"'([^']+)'\s*:\s*'([^']+)'", block))
-    except Exception: return {}
-
-def norm(r, bl):
-    bad = lambda v: not v or v in ('0', 'Array')
-    r = dict(r)
-    if bad(r.get('category')): r['category'] = ''
-    if bad(r.get('brand')): r['brand'] = ''
-    r['lang'] = bl.get(r['brand']) or LANG_NAMES.get(r.get('lang'), r.get('lang') or '')
-    return r
-
-E = lambda t: _html.escape(str(t or ''), quote=True)
-
-def review_article(r, i):
-    tone = ['#0E2A30', '#01798C', '#015566'][i % 3]
-    brand, text, tx, lang = r.get('brand', ''), r.get('text', ''), r.get('transcript', ''), r.get('lang', '')
-    label = f'Video review{" of " + brand if brand else ""}'
-    poster = f'<img class="poster" src="{E(r["poster"])}" alt="{E(label)}" width="576" height="1024" loading="lazy">' if r.get('poster') else ''
-    play = f'<button type="button" class="play" aria-label="Play {E(label)}">{PLAYBTN}</button>' if r.get('video') else ''
-    dv = f' data-video="{E(r["video"])}"' if r.get('video') else ''
-    chip = f'<span class="lang-chip">{E(lang)}</span>' if lang else ''
-    useful = f'<span>{int(r.get("useful") or 0)} useful</span>' if r.get('useful') else ''
-    rating = float(r.get('rating') or 5)
-    trans = f'<details class="transcript"><summary>Transcript</summary><p>{E(tx)}</p></details>' if tx else ''
-    q = ' '.join([text, brand, tx]).lower()
-    return (f'<article class="review" data-cat="{E(r.get("category",""))}" data-lang="{E(lang)}" data-q="{E(q)}">'
-            f'<div class="player"{dv} style="background:{tone}">{poster}{play}{chip}{badge_for(r.get("badge",""))}</div>'
-            f'<div class="review-body"><div class="review-meta">{stars_html(rating if rating % 1 else int(rating))}{useful}</div>'
-            f'<p>{E(text)}</p>{trans}<div class="review-brand">{E(brand)}</div></div></article>')
-
-def video_jsonld(rs):
-    items = []
-    for i, r in enumerate(rs, 1):
-        if not r.get('video') or not r.get('poster'): continue
-        brand = r.get('brand') or 'a product'
-        v = {'@type': 'VideoObject',
-             'name': f'{r.get("badge","Verified")} video review: {brand}',
-             'description': r.get('text') or f'Video review of {brand}',
-             'thumbnailUrl': r['poster'], 'contentUrl': r['video'],
-             'uploadDate': r.get('date') or '2026-01-01T00:00:00+01:00',
-             'publisher': {'@type': 'Organization', 'name': 'aboutbuzz', 'url': 'https://aboutbuzz.com/',
-                           'logo': {'@type': 'ImageObject', 'url': 'https://aboutbuzz.com/assets/img/logo.png'}}}
-        if r.get('lang') in LANG_CODES: v['inLanguage'] = LANG_CODES[r['lang']]
-        if r.get('transcript'): v['transcript'] = r['transcript']
-        if r.get('brand'): v['about'] = {'@type': 'Brand', 'name': r['brand']}
-        items.append({'@type': 'ListItem', 'position': len(items) + 1, 'item': v})
-    data = {'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Verified video reviews collected by aboutbuzz', 'itemListElement': items}
-    return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False).replace('</', '<\\/') + '</script>'
-
-_bl = brand_language()
-REVIEWS = [norm(r, _bl) for r in fetch_reviews()]
-print('video reviews:', len(REVIEWS), '| with transcript:', sum(1 for r in REVIEWS if r.get('transcript')))
+# ---------- VIDEO REVIEWS (stran)
 cards_html = '\n'.join(review_article(r, i) for i, r in enumerate(REVIEWS))
 
 vr = f"""<section class="hero" style="padding-bottom:32px">
