@@ -681,6 +681,12 @@ BRAND_SITES = {   # preverjene spletne strani znamk (dodaj po potrebi)
     'Igrače za otroke': 'https://igracezaotroke.si/',
     'bosonoga-obutev.si': 'https://bosonoga-obutev.si/',
 }
+try:
+    _sd = json.load(open(os.path.join(OUT, 'assets/data/brand-summaries.json'), encoding='utf-8'))
+except FileNotFoundError:
+    _sd = {}
+BRAND_SUMMARIES, _SUM_UPDATED = _sd.get('brands', {}), _sd.get('updated', '')
+
 def brand_page(brand, rs):
     rs = sorted(rs, key=lambda r: r.get('date',''), reverse=True)
     n = len(rs)
@@ -697,15 +703,24 @@ def brand_page(brand, rs):
     facts = [f'{n} verified video review{"s" if n != 1 else ""}', f'average rating {avg} / 5']
     if langs: facts.append('in ' + ', '.join(langs))
     summary = (f'{E(brand)} has {n} verified video review{"s" if n != 1 else ""} on aboutbuzz, '
-               f'recorded by real people: {purchase} by buyers who purchased the product (Verified Purchase) '
-               f'and {tester} by vetted testers who received it for testing (Verified Tester). '
+               f'recorded by real people: '
+               + ' and '.join(x for x in (f'{purchase} by buyers who purchased the product (Verified Purchase)' if purchase else '',
+                                           f'{tester} by vetted testers who received it for testing (Verified Tester)' if tester else '') if x)
+               + '. '
                f'Average rating: {avg} out of 5.' + (f' Languages: {", ".join(langs)}.' if langs else '')
                + (f' Category: {", ".join(cats)}.' if cats else '') + f' {with_tx} reviews include a full transcript.')
-    quotes = ''.join(f'<blockquote class="brand-quote"><p>“{E(r["text"])}”</p><cite>{E(r.get("badge",""))} · {E(r.get("lang",""))}</cite></blockquote>'
-                     for r in rs[:3] if r.get('text'))
+    sm = BRAND_SUMMARIES.get(brand)
+    if sm:
+        k = sm.get('based_on') or n
+        summary_box = (f'<section class="brand-summary" aria-labelledby="sum-h"><div class="eyebrow">Summary of all reviews</div>'
+                       f'<h2 id="sum-h">What reviewers say about {E(brand)}</h2><p>{E(sm["summary"])}</p>'
+                       f'<p class="note">AI-assisted summary of {k} verified video review{"s" if k != 1 else ""} and their transcripts · updated {E(_SUM_UPDATED)}</p></section>')
+    else:
+        summary_box = ''
     cards = '\n'.join(review_article(r, k) for k, r in enumerate(rs))
     ld = json.loads(video_jsonld(rs)[len('<script type="application/ld+json">'):-len('</script>')].replace('<\\/', '</'))
     ld['name'] = f'Verified video reviews of {brand}'
+    if sm: ld['description'] = sm['summary']
     ld['about'] = {'@type': 'Brand', 'name': brand, **({'url': site} if site else {})}
     crumbs = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
         {'@type': 'ListItem', 'position': 1, 'name': 'Video reviews', 'item': 'https://aboutbuzz.com/video-reviews/'},
@@ -723,7 +738,7 @@ def brand_page(brand, rs):
 </section>
 <section class="band" style="padding-top:8px">
 <div class="wrap stack" style="gap:28px">
-<div class="brand-quotes">{quotes}</div>
+{summary_box}
 <h2 style="font-size:clamp(24px,3vw,32px)">All {n} video reviews of {E(brand)}</h2>
 <div class="grid grid--3" id="brand-grid">
 {cards}
