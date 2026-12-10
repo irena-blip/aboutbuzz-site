@@ -782,7 +782,6 @@ def brand_page(brand, rs):
 <nav class="note" aria-label="Breadcrumb"><a href="/video-reviews/">Video reviews</a> › {E(brand)}</nav>
 <div class="eyebrow">Verified video reviews</div>
 <h1>{E(brand)}: what real customers say</h1>
-<p class="lead">{summary}</p>
 <ul class="brand-facts">{''.join(f'<li>{E(f)}</li>' for f in facts)}</ul>
 {site_btn}
 </div></div>
