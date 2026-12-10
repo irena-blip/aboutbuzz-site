@@ -145,6 +145,28 @@ def page(fn, title, desc, cur, body):
 def faq(items):
     return '<div class="faq">' + ''.join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q,a in items) + '</div>'
 
+# Stranke, ki video mnenja aboutbuzz že uporabljajo na svoji strani (»See this in action«)
+LIVE_CLIENTS = [  # (znamka na aboutbuzz, opis, stran s pripomočkom, prikazana domena)
+    ('SmartNinja', 'Real student stories reduce hesitation and show the true value of learning to code.', 'https://smartninja.si/programiranje-za-zacetnike-python/', 'smartninja.si'),
+    ('LaliCup', 'Honest videos about cups and period underwear answer the questions shoppers are shy to ask.', 'https://lalicup.si/', 'lalicup.si'),
+    ('Marivelle', 'Customers show their hair results on the product page, right where the buying decision happens.', 'https://marivelle.eu/products/her-hairboost-za-sijoce-in-zdrave-lase', 'marivelle.eu'),
+    ('Fiderma Slovenija', 'Verified testers share how dermatological skincare works on real, sensitive skin.', 'https://msl-pharma.si/', 'msl-pharma.si'),
+    ('Evolve Garden', 'Videos show microgreens growing at home, proving how simple the kit really is.', 'https://evolvegarden.com/', 'evolvegarden.com'),
+    ('Igrače za otroke', 'Demonstration videos show toys in action, giving parents instant confidence in quality.', 'https://igracezaotroke.si/product/lov-na-zaklad/', 'igracezaotroke.si'),
+    ('Buzztik', 'Authentic creator content bridges the gap between social media hype and real experience.', 'https://buzztik.com/', 'buzztik.com'),
+]
+LIVE_BY_BRAND = {b: (u, d) for b, _, u, d in LIVE_CLIENTS}
+
+def live_section(head=True):
+    cards = ''.join(
+        f'<div class="card live-card"><h3>{E(b)}</h3><p>{E(t)}</p>'
+        f'<a href="{E(u)}" target="_blank" rel="noopener">See it live on {E(d)} <span aria-hidden="true">↗</span></a>'
+        f'<a class="live-reviews" href="/brands/{slugify(b)}/">Read {E(b)} video reviews</a></div>'
+        for b, t, u, d in LIVE_CLIENTS)
+    h = ('<div class="section-head"><div class="eyebrow">In live use</div><h2>See this in action</h2>'
+         '<p>These brands already show aboutbuzz video reviews on their own websites. Visit them to see how the reviews look and work for real shoppers.</p></div>') if head else ''
+    return f'<section class="band"><div class="wrap">{h}<div class="grid grid--3 live-grid">{cards}</div></div></section>'
+
 def cta(h, p, label, href, link=None):
     dl = f' data-link="{link}"' if link else ''
     return f'''<section class="band band--soft cta-band">
@@ -365,6 +387,8 @@ home = f'''<section class="hero">
 </div>
 </section>
 
+{live_section()}
+
 <section class="band band--white" id="faq">
 <div class="wrap">
 <div class="section-head"><h2>Questions</h2><p>Everything you need to know about collecting and using video reviews.</p></div>
@@ -471,6 +495,8 @@ pricing = f'''<section class="hero">
 </div>
 </section>
 
+{live_section()}
+
 {cta('Not sure which plan fits? Start free.','Four verified video reviews, no credit card, and you keep full control from your dashboard.','Get 4 free reviews','https://upload.aboutbuzz.com','freeSignup')}'''
 page('/pricing/','Pricing — aboutbuzz','Start with 4 free verified video reviews. Display & Trust from 29 € per month, Growth from 149 € per month.','/pricing/',pricing)
 
@@ -520,16 +546,7 @@ how = f'''<section class="hero">
 </div>
 </section>
 
-<section class="band">
-<div class="wrap">
-<div class="section-head"><div class="eyebrow">In live use</div><h2>See this in action</h2><p>Discover how brands use authentic video reviews to build trust, increase transparency, and influence buying decisions where it matters most.</p></div>
-<div class="grid grid--3">
-<div class="card"><h3>SmartNinja</h3><p>Real student stories reduce hesitation and show the true value of acquiring new skills.</p><a href="https://smartninja.si/web-development-1/">View on smartninja.si</a></div>
-<div class="card"><h3>Igrače za otroke</h3><p>Demonstration videos show toys in action, giving parents instant confidence in safety and quality.</p><a href="https://igracezaotroke.si/product/lov-na-zaklad/">View on igracezaotroke.si</a></div>
-<div class="card"><h3>BUZZTIK</h3><p>Authentic user content bridges the gap between social media hype and real product performance.</p><a href="https://buzztik.com/">View on buzztik.com</a></div>
-</div>
-</div>
-</section>
+{live_section()}
 
 <section class="band band--white">
 <div class="wrap">
@@ -725,6 +742,10 @@ def brand_page(brand, rs):
     url = f'https://aboutbuzz.com/brands/{slug}/'
     site_btn = (f'<a class="btn btn--primary brand-site" href="{E(site)}" target="_blank" rel="sponsored noopener">'
                 f'Visit {E(brand)} website <span aria-hidden="true">↗</span></a>' if site else '')
+    live = LIVE_BY_BRAND.get(brand)
+    if live:
+        site_btn += (f'<p class="note live-note">{E(brand)} shows these aboutbuzz video reviews on its own website: '
+                     f'<a href="{E(live[0])}" target="_blank" rel="noopener">see them live on {E(live[1])} ↗</a></p>')
     facts = [f'{n} verified video review{"s" if n != 1 else ""}', f'average rating {avg} / 5']
     if langs: facts.append('in ' + ', '.join(langs))
     summary = (f'{E(brand)} has {n} verified video review{"s" if n != 1 else ""} on aboutbuzz, '
