@@ -680,7 +680,7 @@ BRAND_SITES = {   # spletne strani znamk (gumb »Visit … website«, rel="spons
     'Podim': 'https://www.podim.org/',
     'LaliCup': 'https://lalicup.si/',
     'Marivelle': 'https://marivelle.eu/',
-    'Fiderma Slovenija': 'https://msl-pharma.si/fiderma/',
+    'Fiderma Slovenija': 'https://msl-pharma.si/',
     'Fitocanin': 'https://fitocanin.com/',
     'Eucerin': 'https://www.eucerin.si/',
     'Loco Natura': 'https://www.loconatura.com/si/',
