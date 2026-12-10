@@ -5,6 +5,7 @@
  *   aboutbuzz.com/            aboutbuzz.com/pricing*      aboutbuzz.com/howitworks*
  *   aboutbuzz.com/about*      aboutbuzz.com/video-reviews*  aboutbuzz.com/assets/*
  *   aboutbuzz.com/brands/*    (profili znamk)
+ *   aboutbuzz.com/robots.txt  (iz WordPressove datoteke odstrani samo »Disallow: /brands/«)
  * Vse ostalo (wp-json, wp-content, checkout, my-account, pripomoček pri strankah …)
  * Workerja sploh ne doseže in gre naravnost v WordPress kot danes.
  *
@@ -34,6 +35,18 @@ export default {
 
     if (String(env.ENABLED).toLowerCase() === 'false') return fetch(request);
     if (request.method !== 'GET' && request.method !== 'HEAD') return fetch(request);
+
+    // robots.txt: vzemi WordPressovo datoteko in odstrani samo vrstico »Disallow: /brands/«
+    // (/brands/ je zdaj nova stran brez imen oddajalcev; /stories/ in /brand/ ostaneta blokirana)
+    if (url.pathname === '/robots.txt') {
+      const orig = await fetch(request);
+      if (!orig.ok) return orig;
+      const text = (await orig.text()).replace(/^Disallow:\s*\/brands\/\s*\r?\n/m, '');
+      const out = new Response(text, orig);
+      out.headers.delete('content-length');
+      out.headers.set('x-aboutbuzz-origin', 'robots-filter');
+      return out;
+    }
 
     let path = url.pathname;
     const isAsset = NEW_PREFIXES.some((p) => path.startsWith(p));
