@@ -45,8 +45,44 @@
 
   function loadScript(src) { var s = document.createElement('script'); s.async = true; s.src = src; document.head.appendChild(s); }
 
+  // WordPress strani: odrezek »aboutbuzz consent« sledilne kode spremeni v
+  // <script type="text/plain" data-abz-consent="marketing|statistics">; tu jih po soglasju zaženemo, po vrsti.
+  var wpMode = !!(cfg.consent && cfg.consent.ownTags === false);
+  var active = { statistics: false, marketing: false };
+  function activateBlocked(c) {
+    var queue = Array.prototype.slice.call(document.querySelectorAll('script[type="text/plain"][data-abz-consent]'))
+      .filter(function (s) { var k = s.getAttribute('data-abz-consent'); return (k === 'marketing' && c.marketing) || (k === 'statistics' && c.statistics) || (k === 'all' && c.marketing && c.statistics); });
+    (function next() {
+      var old = queue.shift(); if (!old) return;
+      var s = document.createElement('script');
+      for (var i = 0; i < old.attributes.length; i++) {
+        var a = old.attributes[i];
+        if (a.name !== 'type' && a.name !== 'data-abz-consent' && a.name !== 'src') s.setAttribute(a.name, a.value);
+      }
+      s.setAttribute('data-abz-activated', old.getAttribute('data-abz-consent'));
+      if (old.getAttribute('src')) {
+        s.async = false;
+        s.onload = s.onerror = next;
+        s.src = old.getAttribute('src');
+        old.parentNode.replaceChild(s, old);
+      } else {
+        s.text = old.text;
+        old.parentNode.replaceChild(s, old);
+        next();
+      }
+    })();
+  }
+
   function apply(c) {
     if (internal) return; // interni obisk: nič se ne naloži
+    if (wpMode) {
+      // ožje soglasje kot prej: že zagnanih kod ni mogoče ustaviti, zato stran osvežimo
+      if ((active.statistics && !c.statistics) || (active.marketing && !c.marketing)) { location.reload(); return; }
+      activateBlocked(c);
+      active.statistics = active.statistics || !!c.statistics;
+      active.marketing = active.marketing || !!c.marketing;
+      return;
+    }
     // Google Analytics 4 (z Google Consent Mode v2)
     if (an.ga4) {
       window.dataLayer = window.dataLayer || [];
@@ -82,6 +118,7 @@
 
   // ---------- obvestilo ----------
   var bar;
+  var MKT = (cfg.consent && cfg.consent.marketingLabel) || 'Meta Pixel';
   function build() {
     bar = document.createElement('section');
     bar.className = 'consent';
@@ -91,13 +128,13 @@
       '<div class="consent-inner">' +
         '<div class="consent-text">' +
           '<h2 id="consent-title">Cookies on aboutbuzz</h2>' +
-          '<p><span class="consent-long">We use necessary cookies to run this site. With your permission we also use statistics cookies (Google Analytics) to see how the site is used, and marketing cookies (Meta Pixel) to measure our ads. </span>' +
+          '<p><span class="consent-long">We use necessary cookies to run this site. With your permission we also use statistics cookies (Google Analytics) to see how the site is used, and marketing cookies (' + MKT + ') to measure our ads. </span>' +
           '<span class="consent-short">We use cookies for statistics and ads only with your consent. </span>' +
           (cfg.privacyUrl ? '<a href="' + cfg.privacyUrl + '">More info</a>' : '') + '</p>' +
           '<div class="consent-options" hidden>' +
             '<label><input type="checkbox" checked disabled> Necessary <span>always on</span></label>' +
             '<label><input type="checkbox" id="consent-stats"> Statistics <span>Google Analytics</span></label>' +
-            '<label><input type="checkbox" id="consent-mkt"> Marketing <span>Meta Pixel</span></label>' +
+            '<label><input type="checkbox" id="consent-mkt"> Marketing <span>' + MKT + '</span></label>' +
           '</div>' +
         '</div>' +
         '<div class="consent-actions">' +
