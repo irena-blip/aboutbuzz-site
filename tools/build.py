@@ -721,6 +721,10 @@ BRAND_SITES = {   # spletne strani znamk (gumb »Visit … website«, rel="spons
     'Bubblebite': 'https://www.bubble-bite.com/',
     'Grind Coffee': 'https://grind.co.uk/',
     '1001 cvet': 'https://1001cvet.si/',
+    'NUVERA': 'https://nuvera.si/',
+    'mačjamati.si': 'https://macjamati.si/',
+    'PetsyLab': 'https://petstile.de/',
+    'Spletna šola vožnje': 'https://spletnavoznja.si/',
 }
 try:
     _sd = json.load(open(os.path.join(OUT, 'assets/data/brand-summaries.json'), encoding='utf-8'))
