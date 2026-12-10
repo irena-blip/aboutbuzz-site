@@ -813,4 +813,16 @@ print('brand pages:', len(BRAND_SLUGS))
 
 
 
+# 404: Cloudflare Pages brez 404.html za neznane poti vrne domačo stran s statusom 200 (»soft 404«)
+page('/404-tmp/', 'Page not found — aboutbuzz', 'This page does not exist.', '/404-tmp/', '''<section class="hero"><div class="wrap"><div class="hero-copy">
+<div class="eyebrow">404</div><h1>Page not found</h1>
+<p class="lead">This page does not exist or has moved. Browse verified video reviews or start from the home page.</p>
+<div><a class="btn btn--primary" href="/video-reviews/">Browse video reviews</a> <a class="btn btn--ghost" href="/">Home</a></div>
+</div></div></section>''')
+_t = os.path.join(OUT, '404-tmp')
+_h = open(os.path.join(_t, 'index.html')).read()
+_h = _h.replace('<meta property="og:url" content="https://aboutbuzz.com/404-tmp/">', '').replace('<link rel="canonical" href="https://aboutbuzz.com/404-tmp/">', '<meta name="robots" content="noindex">')
+open(os.path.join(OUT, '404.html'), 'w').write(_h)
+shutil.rmtree(_t)
+
 print('ok')
