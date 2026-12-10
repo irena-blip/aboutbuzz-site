@@ -676,10 +676,34 @@ page('/video-reviews/','Video reviews — aboutbuzz','Browse verified video revi
 
 # ---------- STRANI ZNAMK (/brands/<znamka>/) – predogled, na aboutbuzz.com še niso usmerjene
 # Javni profil znamke: vsi videi, transkripti, schema.org in povezava na stran znamke.
-BRAND_SITES = {   # preverjene spletne strani znamk (dodaj po potrebi)
-    'SmartNinja': 'https://smartninja.si/',
+BRAND_SITES = {   # spletne strani znamk (gumb »Visit … website«, rel="sponsored"); preverjeno 2026-12
+    'Podim': 'https://www.podim.org/',
+    'LaliCup': 'https://lalicup.si/',
+    'Marivelle': 'https://marivelle.eu/',
+    'Fiderma Slovenija': 'https://msl-pharma.si/fiderma/',
+    'Fitocanin': 'https://fitocanin.com/',
+    'Eucerin': 'https://www.eucerin.si/',
+    'Loco Natura': 'https://www.loconatura.com/si/',
+    'Belly stop': 'https://www.loconatura.com/si/',
+    'Loco natura - Bellystop': 'https://www.loconatura.com/si/',
     'Igrače za otroke': 'https://igracezaotroke.si/',
+    'SmartNinja': 'https://smartninja.si/',
+    'CSS': 'https://smartninja.si/',
+    'Evolve Garden': 'https://evolvegarden.com/',
     'bosonoga-obutev.si': 'https://bosonoga-obutev.si/',
+    'Loco Shark': 'https://www.locoshark.com/si/',
+    'Yanumi': 'https://www.yanumi.com/',
+    'aReal': 'https://areal-parfumi.si/',
+    'Tetraktis': 'https://tetraktis.si/',
+    'Gorenje': 'https://www.gorenje.si/',
+    'Mali Ganeša': 'https://maliganesa.si/',
+    '4endurance': 'https://4endurance.si/',
+    'Kinergym': 'https://kinergym.si/',
+    'Čistila Okay': 'https://okay.si/',
+    'VEVAWear': 'https://vevawear.si/',
+    'Bubblebite': 'https://www.bubble-bite.com/',
+    'Grind Coffee': 'https://grind.co.uk/',
+    '1001 cvet': 'https://1001cvet.si/',
 }
 try:
     _sd = json.load(open(os.path.join(OUT, 'assets/data/brand-summaries.json'), encoding='utf-8'))
@@ -699,7 +723,8 @@ def brand_page(brand, rs):
     site = BRAND_SITES.get(brand)
     slug = slugify(brand)
     url = f'https://aboutbuzz.com/brands/{slug}/'
-    site_btn = (f'<a class="btn btn--primary" href="{E(site)}" rel="noopener">Visit {E(brand)}</a>' if site else '')
+    site_btn = (f'<a class="btn btn--primary brand-site" href="{E(site)}" target="_blank" rel="sponsored noopener">'
+                f'Visit {E(brand)} website <span aria-hidden="true">↗</span></a>' if site else '')
     facts = [f'{n} verified video review{"s" if n != 1 else ""}', f'average rating {avg} / 5']
     if langs: facts.append('in ' + ', '.join(langs))
     summary = (f'{E(brand)} has {n} verified video review{"s" if n != 1 else ""} on aboutbuzz, '
