@@ -722,6 +722,7 @@ BRAND_SITES = {   # spletne strani znamk (gumb »Visit … website«, rel="spons
     'Grind Coffee': 'https://grind.co.uk/',
     '1001 cvet': 'https://1001cvet.si/',
     'NUVERA': 'https://nuvera.si/',
+    'Buzztik': 'https://buzztik.com/',
     'mačjamati.si': 'https://macjamati.si/',
     'PetsyLab': 'https://petstile.de/',
     'Spletna šola vožnje': 'https://spletnavoznja.si/',
