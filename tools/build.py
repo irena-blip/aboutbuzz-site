@@ -220,11 +220,23 @@ def watermarked(rid, current):
         except Exception: _wm_ok[url] = False
     return url if _wm_ok[url] else current
 
+BRAND_ALIASES = {'Loconatura': 'Loco Natura', 'Locoshark': 'Loco Shark',
+                 'Marivelle, His Hairboost': 'Marivelle', 'igracezaotroke.si': 'Igrače za otroke'}
+def slugify(t):
+    t = t.lower()
+    for a, b in (('č','c'),('š','s'),('ž','z'),('ć','c'),('đ','d'),('&','and')): t = t.replace(a, b)
+    return re.sub(r'[^a-z0-9]+', '-', t).strip('-')
+def brand_link(brand):
+    """Ime znamke na kartici vodi na profil znamke /brands/<slug>/."""
+    if not brand or brand.isdigit() or not slugify(brand): return f'<div class="review-brand">{E(brand)}</div>'
+    return f'<a class="review-brand" href="/brands/{slugify(brand)}/">{E(brand)}</a>'
+
 def norm(r, bl):
     bad = lambda v: not v or v in ('0', 'Array')
     r = dict(r)
     if bad(r.get('category')): r['category'] = ''
     if bad(r.get('brand')): r['brand'] = ''
+    r['brand'] = BRAND_ALIASES.get(r['brand'].strip(), r['brand'].strip())
     r['video'] = watermarked(r.get('id'), r.get('video', ''))
     r['lang'] = bl.get(r['brand']) or LANG_NAMES.get(r.get('lang'), r.get('lang') or '')
     return r
@@ -246,7 +258,7 @@ def review_article(r, i):
     return (f'<article class="review" data-cat="{E(r.get("category",""))}" data-lang="{E(lang)}" data-q="{E(q)}">'
             f'<div class="player"{dv} style="background:{tone}">{poster}{play}{chip}{badge_for(r.get("badge",""))}</div>'
             f'<div class="review-body"><div class="review-meta">{stars_html(rating if rating % 1 else int(rating))}{useful}</div>'
-            f'<p>{E(text)}</p>{trans}<div class="review-brand">{E(brand)}</div></div></article>')
+            f'<p>{E(text)}</p>{trans}{brand_link(brand)}</div></article>')
 
 def video_jsonld(rs):
     items = []
@@ -669,11 +681,6 @@ BRAND_SITES = {   # preverjene spletne strani znamk (dodaj po potrebi)
     'Igrače za otroke': 'https://igracezaotroke.si/',
     'bosonoga-obutev.si': 'https://bosonoga-obutev.si/',
 }
-def slugify(t):
-    t = t.lower()
-    for a, b in (('č','c'),('š','s'),('ž','z'),('ć','c'),('đ','d'),('&','and')): t = t.replace(a, b)
-    return re.sub(r'[^a-z0-9]+', '-', t).strip('-')
-
 def brand_page(brand, rs):
     rs = sorted(rs, key=lambda r: r.get('date',''), reverse=True)
     n = len(rs)
@@ -729,7 +736,9 @@ def brand_page(brand, rs):
     page(f'/brands/{slug}/', f'{brand} video reviews — aboutbuzz', f'{n} verified video reviews of {brand} from real buyers and testers, with transcripts. Average rating {avg}/5.', f'/brands/{slug}/', body)
     return slug
 
-_brands = collections.defaultdict(list) if False else {}
+import shutil
+shutil.rmtree(os.path.join(OUT, 'brands'), ignore_errors=True)  # odstrani stare/preimenovane profile
+_brands = {}
 for r in REVIEWS:
     b = r.get('brand') or ''
     if not b or b.isdigit(): continue

@@ -284,3 +284,5 @@ select.input{appearance:auto}
 .brand-quote{margin:0;background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;display:flex;flex-direction:column;gap:10px}
 .brand-quote p{font-family:var(--display);font-size:19px;line-height:1.35;color:var(--ink)}
 .brand-quote cite{font-style:normal;font-size:13px;color:var(--muted)}
+a.review-brand{color:var(--teal);font-weight:600;text-decoration:none;align-self:flex-start}
+a.review-brand:hover{text-decoration:underline}
