@@ -295,3 +295,5 @@ a.review-brand:hover{text-decoration:underline}
 .live-card a{font-weight:600}
 .live-card .live-reviews{font-weight:500;font-size:14px;color:var(--muted)}
 .live-note{margin-top:12px}
+/* Mreže videov: prazni stolpci ostanejo, zato je 1 ali 2 videa enako velikih kot pri 3 */
+#brand-grid,#reviews-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
