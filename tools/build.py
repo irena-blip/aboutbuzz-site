@@ -825,4 +825,15 @@ _h = _h.replace('<meta property="og:url" content="https://aboutbuzz.com/404-tmp/
 open(os.path.join(OUT, '404.html'), 'w').write(_h)
 shutil.rmtree(_t)
 
+# Sitemap strani tega repozitorija (WordPressov sitemap ne pozna /brands/). Streže se kot /assets/sitemap.xml,
+# zato mora biti naveden v robots.txt (vrstica »Sitemap:«) in/ali oddan v Google Search Console / Bing Webmaster Tools.
+import datetime
+_today = datetime.date.today().isoformat()
+_urls = ['/', '/pricing/', '/howitworks/', '/about/', '/video-reviews/'] + sorted(f'/brands/{s}/' for s in BRAND_SLUGS.values())
+_sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+_sm += ''.join(f'<url><loc>https://aboutbuzz.com{u}</loc><lastmod>{_today}</lastmod></url>\n' for u in _urls)
+_sm += '</urlset>\n'
+open(os.path.join(OUT, 'assets', 'sitemap.xml'), 'w').write(_sm)
+print('sitemap urls:', len(_urls))
+
 print('ok')
