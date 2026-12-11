@@ -116,6 +116,7 @@ def page(fn, title, desc, cur, body):
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>{title}</title>
 <meta name="description" content="{desc}">
+<meta name="msvalidate.01" content="980AA6609DC546D6D42ADEC855EAA6E1">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:type" content="website">
