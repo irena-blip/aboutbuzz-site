@@ -304,6 +304,7 @@ def video_jsonld(rs):
 
 _bl = brand_language()
 REVIEWS = [norm(r, _bl) for r in fetch_reviews()]
+N_BRANDS = len({r.get('brand') for r in REVIEWS if r.get('brand') and not str(r.get('brand')).isdigit()})
 print('video reviews:', len(REVIEWS), '| with transcript:', sum(1 for r in REVIEWS if r.get('transcript')))
 
 # ---------- HOME
@@ -336,9 +337,9 @@ home = f'''<section class="hero">
 <div class="wrap">
 <div class="big-number">+46%</div>
 <div class="stack">
-<div class="eyebrow">Real A/B test on a client's store</div>
-<h2>more orders from visitors who saw aboutbuzz video reviews</h2>
-<p>Confident shoppers who see the product in real use add to cart more often and hesitate less at checkout, turning more visits into orders.</p>
+<div class="eyebrow">Real A/B test on SmartNinja's website</div>
+<h2>higher conversion rate for visitors who saw aboutbuzz video reviews</h2>
+<p>5.2% of visitors who saw the video reviews converted, compared with 3.6% of visitors who didn't. Shoppers who see the product in real use hesitate less and act sooner.</p>
 <div><a class="btn btn--light" href="https://upload.aboutbuzz.com" data-link="freeSignup">Get 4 free video reviews</a></div>
 </div>
 </div>
@@ -379,11 +380,11 @@ home = f'''<section class="hero">
 
 <section class="band">
 <div class="wrap">
-<div class="section-head"><h2>The numbers behind authentic customer video reviews</h2><p>Brands using aboutbuzz see measurable impact on trust and conversion.</p></div>
+<div class="section-head"><h2>The numbers behind authentic customer video reviews</h2><p>Real figures from our clients and our tester community.</p></div>
 <div class="numbers">
 <div><div class="n">300+</div><div class="l">Video reviews collected</div></div>
-<div><div class="n">15%</div><div class="l">Average conversion lift</div></div>
-<div><div class="n">92%</div><div class="l">Customer satisfaction rate</div></div>
+<div><div class="n">{N_BRANDS}</div><div class="l">Brands with verified video reviews</div></div>
+<div><div class="n">+46%</div><div class="l">Conversion rate in SmartNinja's A/B test</div></div>
 </div>
 </div>
 </section>
@@ -473,7 +474,7 @@ pricing = f'''<section class="hero">
 
 <section class="band band--white">
 <div class="wrap grid grid--3">
-<div class="stack" style="gap:8px"><h3>Up to 46% higher conversion rates</h3><p>Independent verification makes shoppers more confident.</p></div>
+<div class="stack" style="gap:8px"><h3>46% higher conversion rate in a real A/B test</h3><p>On SmartNinja's website, visitors who saw video reviews converted at 5.2% vs 3.6%.</p></div>
 <div class="stack" style="gap:8px"><h3>Faster acquisition of new customers</h3><p>Real faces and voices lower the barrier to a first purchase.</p></div>
 <div class="stack" style="gap:8px"><h3>Less time spent collecting reviews</h3><p>We find the testers, verify them and deliver the videos.</p></div>
 </div>
@@ -505,8 +506,8 @@ page('/pricing/','Pricing — aboutbuzz','Start with 4 free verified video revie
 how = f'''<section class="hero">
 <div class="wrap"><div class="hero-copy">
 <div class="eyebrow">How it works</div>
-<h1>Show real video reviews. Boost your conversions by up to 46%</h1>
-<p class="lead">Upgrade from static reviews to dynamic video proof. aboutbuzz makes it effortless to collect and display authentic customer experiences that increase trust and drive measurable conversion growth.</p>
+<h1>Show real video reviews. Turn more visitors into customers</h1>
+<p class="lead">Upgrade from static reviews to dynamic video proof. aboutbuzz makes it effortless to collect and display authentic customer experiences that increase trust. In a real A/B test on SmartNinja's website, video reviews lifted the conversion rate by 46%.</p>
 <a class="btn btn--primary" href="https://upload.aboutbuzz.com" data-link="freeSignup">Get 4 free video reviews</a>
 </div></div>
 </section>
@@ -553,7 +554,7 @@ how = f'''<section class="hero">
 <div class="wrap">
 <div class="section-head"><h2>Questions</h2><p>Everything you need to know about collecting and using video reviews.</p></div>
 {faq([
-('Do video reviews really increase sales?','Yes. We have tested video reviews with existing users, and the results and feedback were very positive. Video reviews helped increase trust, engagement, and conversions.'),
+('Do video reviews really increase sales?',"In our A/B test on SmartNinja's website, visitors who saw video reviews converted at 5.2%, compared with 3.6% for visitors who didn't: a 46% higher conversion rate. Results differ by store and product, but seeing real people use a product consistently helps shoppers trust it."),
 ('Why video instead of text reviews?','Video feels more real. People trust real faces and voices more than written reviews.'),
 ('Who are the video reviews from?','From real customers who actually use and test your product or service. No actors, no scripts, only trustworthy video reviews.'),
 ('Can I request a specific type of video?','Partially. Reviews are authentic and unscripted, but you can suggest what customers should focus on when testing.'),
