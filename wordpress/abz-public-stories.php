@@ -278,3 +278,25 @@ add_filter( 'rest_pre_dispatch', function ( $result, $server, $request ) {
 	}
 	return $result;
 }, 10, 3 );
+
+/* =====================================================================
+ * VTIČNIK PRI STRANKAH (aboutbuzz/v1/stories/by-code): doda ODOBREN transkript.
+ * Vtičnik od verzije 2.1.0 prebere polje "transcript" in ga izpiše v HTML,
+ * da ga preberejo Google in AI iskalniki. Neodobrenih transkriptov ne doda
+ * (abz_pub_transcript vrne prazno, dokler ni "Potrjeno za objavo").
+ * Starejše verzije vtičnika polje prezrejo, zato je to varno za vse stranke.
+ * ===================================================================== */
+add_filter( 'rest_post_dispatch', function ( $result, $server, $request ) {
+	if ( '/aboutbuzz/v1/stories/by-code' !== $request->get_route() ) { return $result; }
+	if ( ! ( $result instanceof WP_REST_Response ) || 200 !== $result->get_status() ) { return $result; }
+	if ( ! function_exists( 'abz_pub_transcript' ) ) { return $result; }
+	$data = $result->get_data();
+	if ( ! is_array( $data ) ) { return $result; }
+	foreach ( $data as $i => $story ) {
+		if ( ! is_array( $story ) || empty( $story['id'] ) || isset( $story['transcript'] ) ) { continue; }
+		$tx = abz_pub_transcript( (int) $story['id'] );
+		if ( '' !== $tx ) { $data[ $i ]['transcript'] = abz_pub_text( $tx, 6000 ); }
+	}
+	$result->set_data( $data );
+	return $result;
+}, 10, 3 );
